@@ -1,0 +1,427 @@
+/* ================================
+   基本設定
+   ================================ */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: #1b1625;
+  color: #fff;
+  overflow: hidden;          /* 不讓頁面出現捲軸 */
+  user-select: none;         /* 拖曳滑鼠時不要把文字反白 */
+  -webkit-user-select: none;
+}
+
+/* ================================
+   圖層（三個畫面共用的樣式）
+   ================================ */
+.layer {
+  position: fixed;           /* 固定在視窗上 */
+  inset: 0;                  /* 上下左右都貼齊 → 全螢幕 */
+  display: flex;
+  align-items: center;       /* 內容垂直置中 */
+  justify-content: center;   /* 內容水平置中 */
+
+  opacity: 0;                /* 預設看不見 */
+  pointer-events: none;      /* 看不見時也點不到，避免擋住別的圖層 */
+  transition: opacity 0.6s ease;   /* ★ 淡入淡出的關鍵：透明度變化花 0.6 秒 */
+}
+
+/* 有 active 的圖層才會顯示 */
+.layer.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 加上 hidden 就藏起來（JS 用來控制按鈕什麼時候出現） */
+.hidden {
+  display: none !important;  /* !important：不管原本是 flex 還是 block，都一定藏起來 */
+}
+
+/* ================================
+   圖層 1：開始封面
+   ================================ */
+#cover {
+  background: #f2479b;       /* 跟布料差不多的桃紅色，萬一圖片沒蓋滿也不突兀 */
+  cursor: pointer;           /* 滑鼠移上去變成手指，暗示可以點 */
+  overflow: hidden;
+}
+
+/* 放背景圖的盒子：
+   背景圖比例是 2752 x 1536，不管螢幕是什麼比例，
+   都讓這個盒子「保持同樣比例」又「蓋滿整個螢幕」（跟 background-size: cover 一樣的效果）。
+   這樣疊在上面的東西用 % 定位，位置就不會跑掉。 */
+.cover-art {
+  position: relative;
+  flex-shrink: 0;
+  width: max(100vw, 100vh * 2752 / 1536);
+  height: max(100vh, 100vw * 1536 / 2752);
+}
+
+.cover-art > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ================================
+   tap to start：刺繡字按鈕
+   ================================ */
+.tap-start {
+  position: absolute;
+  left: 50%;
+  top: 74%;                  /* 放在標題下方 */
+  width: 12%;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.tap-start img {
+  width: 100%;
+  display: block;
+  /* 平常：字下面有一點陰影，看起來是「浮在布上」的繡線 */
+  filter: drop-shadow(0 3px 2px rgba(90, 0, 50, 0.45));
+  transition: transform 0.12s ease, filter 0.12s ease;
+  animation: breathe 2s ease-in-out infinite;   /* 輕輕放大縮小，提示可以點 */
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.04); }
+}
+
+/* ★ 按下去（:active 或 JS 加上的 .pressed）：
+   1. 往下移 2px、縮小一點 → 像被壓下去
+   2. 陰影變小、變貼近，再多一圈內縮的暗色 → 像陷進布裡
+   3. 顏色變暗一點 → 被壓到的地方光線比較少 */
+.tap-start:active img,
+.tap-start.pressed img {
+  animation: none;
+  transform: translateY(2px) scale(0.95);
+  filter: drop-shadow(0 0 1px rgba(90, 0, 50, 0.7)) brightness(0.82);
+}
+
+/* ================================
+   封面四周的閃亮星星
+   ================================ */
+#sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;      /* 星星不擋住點擊 */
+}
+
+/* 每一顆閃光的共同設定：
+   translate 讓中心對準位置；外層負責「光暈 + 閃爍動畫」，
+   裡面的 ::before / ::after 用 clip-path 剪出光芒的形狀。
+   （要分兩層，是因為 clip-path 會把光暈也一起剪掉） */
+.sparkle {
+  position: absolute;
+  translate: -50% -50%;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--tint));
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+/* 光芒：很細的四角星（中間腰身只有 6% 寬，所以光芒細長） */
+.sparkle.flare::before,
+.sparkle.flare::after,
+.sparkle.star::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff 0 18%, var(--tint) 40%, rgba(255, 255, 255, 0) 72%);
+  clip-path: polygon(50% 0%, 53% 47%, 100% 50%, 53% 53%, 50% 100%, 47% 53%, 0% 50%, 47% 47%);
+}
+
+/* 大星芒多一組斜的短光芒（轉 45 度、縮小一半） */
+.sparkle.flare::after {
+  transform: rotate(45deg) scale(0.5);
+}
+
+/* 光點：小圓點，中間亮、外面柔 */
+.sparkle.dot {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 35%, var(--tint) 55%, rgba(255, 255, 255, 0) 75%);
+  animation-name: shimmer;
+}
+
+/* 星芒閃爍：從看不見 → 慢慢變大變亮、輕輕轉一點 → 再消失 */
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50%      { opacity: 1; transform: scale(1) rotate(15deg); }
+}
+
+/* 光點閃爍：只有亮暗變化 */
+@keyframes shimmer {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: 1; }
+}
+
+/* ----- 放滑鼠拖尾閃光的盒子 ----- */
+#falling {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;      /* 不擋住點擊 */
+}
+
+/* ----- 滑鼠拖尾的小閃光 ----- */
+.trail {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;      /* 閃光不能擋住叉叉按鈕 */
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px var(--tint));
+  animation: trail 1.2s ease-out forwards;   /* forwards：播完停在最後（看不見）的樣子 */
+}
+
+.trail-dot {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 35%, var(--tint) 55%, rgba(255, 255, 255, 0) 75%);
+}
+
+.trail-star {
+  background: radial-gradient(circle, #fff 0 18%, var(--tint) 40%, rgba(255, 255, 255, 0) 72%);
+  clip-path: polygon(50% 0%, 53% 47%, 100% 50%, 53% 53%, 50% 100%, 47% 53%, 0% 50%, 47% 47%);
+}
+
+/* 出現 → 往下掉一點、轉一下、變小消失 */
+@keyframes trail {
+  0%   { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(24px) scale(0.2) rotate(90deg); }
+}
+
+/* ================================
+   圖層 2：主舞台
+   ================================ */
+#stage {
+  background: #f6b9cf;       /* 地毯照片還沒載入前先顯示粉紅色 */
+}
+
+/* 兩張畫布都蓋滿整個畫面，疊在一起 */
+#carpet,
+#glitter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#glitter {
+  cursor: none;              /* 把原本的滑鼠箭頭藏起來，改用下面的 #tool */
+  touch-action: none;
+}
+
+/* 跟著滑鼠走的工具 */
+.tool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;      /* 不擋住滑鼠事件 */
+  display: none;
+  z-index: 10;               /* 在提示窗上面也看得到 */
+}
+
+/* 撒的時候：選到的那支勺子（圖片由 JS 設定）
+   勺子圖片 160 x 92px，愛心中間大約在 (125px, 46px)，讓它對準滑鼠 → 亮粉從愛心倒出來 */
+.tool.spoon-tool {
+  width: 160px;
+  height: 92px;
+  margin: -46px 0 0 -125px;
+  background: center / contain no-repeat;
+  transform-origin: 125px 46px;
+  filter: drop-shadow(0 6px 8px rgba(80, 0, 40, 0.3));
+}
+
+/* 完整湯匙（含握把）的游標：圖片 230 x 92px，愛心中間大約在 (182px, 46px) */
+.tool.spoon-tool.full-spoon {
+  width: 230px;
+  margin: -46px 0 0 -182px;
+  transform-origin: 182px 46px;
+}
+
+/* 吸的時候：Lily 選的粉紅吸塵器圖片（已去背）
+   圖片 240 x 221px，刷頭在圖片左下角 (22px, 204px) 的位置，
+   用負的 margin 把整張圖往左上移，讓「刷頭」剛好對準滑鼠 */
+.tool.nozzle-tool {
+  width: 240px;
+  height: 221px;
+  margin: -204px 0 0 -22px;
+  background: url("images/vacuum.png") center / contain no-repeat;
+  filter: drop-shadow(0 8px 10px rgba(60, 0, 30, 0.35));
+}
+
+/* 右下角放在地上的吸塵器：點了就拿起來 */
+.dock-vacuum {
+  position: absolute;
+  right: 2vw;
+  bottom: 2vh;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.dock-vacuum img {
+  height: 26vh;
+  display: block;
+  filter: drop-shadow(0 8px 10px rgba(80, 0, 40, 0.35));
+}
+
+.dock-vacuum:hover {
+  transform: translateY(-8px) rotate(-4deg);   /* 滑鼠移上去：好像要被拿起來 */
+}
+
+/* 撒夠多了：吸塵器輕輕搖晃，暗示「該吸了」 */
+.dock-vacuum.wiggle {
+  animation: wiggle 1.2s ease-in-out infinite;
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-5deg); }
+  75%      { transform: rotate(5deg); }
+}
+
+/* 右上角的重置按鈕（開始撒了才出現） */
+.reset-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 78px;               /* 刺繡圓形箭頭貼布 */
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  animation: fade-in 0.4s ease;   /* 出現時淡入 */
+  transition: transform 0.15s;
+}
+
+.reset-btn img {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(90, 10, 50, 0.35));   /* 一點影子，像貼布浮在地毯上 */
+}
+
+/* 按下去：像貼布被壓進去一點 */
+.reset-btn:active {
+  transform: scale(0.92);
+}
+
+/* 左邊的勺子列：6 支從上到下排，沒有底色。
+   勺子的握把故意伸出畫面左邊外面（left 是負的），看起來像從旁邊拿進來 */
+.spoons {
+  position: absolute;
+  left: -40px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+}
+
+.spoon {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.spoon img {
+  height: 11.5vh;            /* 用螢幕高度決定大小，7 支剛好放得下 */
+  display: block;
+  filter: drop-shadow(0 4px 6px rgba(80, 0, 40, 0.25));
+}
+
+/* 滑鼠移上去：往右一點點 */
+.spoon:hover {
+  transform: translateX(10px);
+}
+
+/* ★ 選到的勺子：往右突出，再加一圈白色光暈 */
+.spoon.selected {
+  transform: translateX(36px);
+}
+
+.spoon.selected img {
+  filter: drop-shadow(0 0 6px #fff) drop-shadow(0 6px 10px rgba(80, 0, 40, 0.35));
+}
+
+/* ----- 剛進遊戲時的提示窗 ----- */
+/* 蓋住整個舞台的半透明底：提示窗開著的時候，下面什麼都點不到 */
+.intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(90, 10, 50, 0.35);
+  /* 等舞台淡入得差不多（0.35 秒）再慢慢變暗；both：開始前先維持透明 */
+  animation: fade-in 0.4s ease 0.35s both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.intro-card {
+  position: relative;        /* 讓叉叉按鈕可以用 % 定位在圖片上 */
+  width: min(50vw, 67vh);
+  /* 入場：畫面切過來 0.4 秒後，從中間一個小點轉著放大出來，稍微放過頭再彈回來 */
+  animation: pop-in 0.8s ease-out 0.4s both;
+  will-change: transform, opacity;   /* 先告訴瀏覽器這個會動，動畫比較順 */
+}
+
+/* 陰影已經畫在圖片裡了（用 CSS 的 drop-shadow 做動畫會卡） */
+.intro-card img {
+  width: 100%;
+  display: block;
+}
+
+@keyframes pop-in {
+  0%   { opacity: 0; transform: scale(0.05) rotate(-20deg); }
+  60%  { opacity: 1; transform: scale(1.08) rotate(4deg); }
+  80%  { transform: scale(0.97) rotate(-1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* 關掉時：縮小、轉一下、消失（JS 加上 closing，動畫播完再藏起來） */
+.intro.closing .intro-card {
+  animation: pop-out 0.3s ease-in forwards;
+}
+
+.intro.closing {
+  animation: fade-out 0.3s ease-in forwards;
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes pop-out {
+  to { transform: scale(0.2) rotate(15deg); opacity: 0; }
+}
+
+/* 叉叉按鈕：透明的圓，位置對準圖上繡的叉叉 */
+.intro-close {
+  position: absolute;
+  left: 83.4%;
+  top: 40.8%;
+  width: 8.3%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+

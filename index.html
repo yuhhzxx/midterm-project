@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glitter Vacuum ASMR</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!--
+    整個網頁由兩個「全螢幕圖層 (layer)」疊在一起組成：
+      1. #cover   開始封面
+      2. #stage   主舞台：先挑亮粉撒在地毯上，再用吸塵器吸乾淨
+    同一時間只有一個圖層會加上 class="active"，
+    有 active 的圖層才看得到（透明度 1），其他都是透明的。
+  -->
+
+  <!-- ===== 圖層 1：開始封面 ===== -->
+  <!-- 背景是粉紅刺繡布料（images/cover.jpg），標題已經繡在圖上。
+       「tap to start」是另外去背的刺繡字圖片，按下去會像被壓進布裡。
+       整個封面都可以點，點下去就開始。 -->
+  <section id="cover" class="layer active">
+    <div class="cover-art">
+      <img src="images/cover.jpg" alt="Glitter Vacuum ASMR 封面">
+      <!-- 四周閃亮的星星會由 script.js 自動產生，放進這個盒子裡 -->
+      <div id="sparkles"></div>
+      <button id="btn-start" class="tap-start">
+        <img src="images/tap-to-start.png" alt="tap to start">
+      </button>
+    </div>
+    <!-- 滑鼠的閃粉拖尾由 script.js 放進這個盒子 -->
+    <div id="falling"></div>
+  </section>
+
+  <!-- ===== 圖層 2：主舞台（撒亮粉 → 吸亮粉）===== -->
+  <section id="stage" class="layer">
+    <!-- 兩張畫布疊在一起：
+         下面 #carpet  畫地毯照片，吸塵器走過的地方會留下「吸痕」
+         上面 #glitter 畫亮粉，背景是透明的，所以看得到下面的地毯 -->
+    <canvas id="carpet"></canvas>
+    <canvas id="glitter"></canvas>
+
+    <!-- 跟著滑鼠走的工具：撒的時候是勺子，吸的時候是吸塵器 -->
+    <div id="tool" class="tool"></div>
+
+    <!-- 右下角：放在地上的吸塵器。點它 → 拿起來吸 -->
+    <button id="btn-vacuum" class="dock-vacuum" title="拿起吸塵器"><img src="images/vacuum.png" alt="吸塵器"></button>
+    <!-- 右上角：開始撒了才出現的「重置」按鈕，按了地毯變回乾淨的 -->
+    <button id="btn-reset" class="reset-btn hidden"><img src="images/reset.png" alt="重置"></button>
+
+    <!-- 左邊的 6 支勺子：點一下選這一支，選到的會往右突出（吸到一半也可以再點勺子回去撒）。
+         data-key 是這支勺子的代號，script.js 會用它查亮粉的顏色、形狀、大小 -->
+    <div id="spoons" class="spoons">
+      <button class="spoon selected" data-key="pearlPink" data-cursor="images/full1.png"><img src="images/spoon1.png" alt="珠光粉細閃"></button>
+      <button class="spoon" data-key="hotPink" data-cursor="images/full2.png"><img src="images/spoon2.png" alt="桃紅細閃"></button>
+      <button class="spoon" data-key="pearl" data-cursor="images/full3.png"><img src="images/spoon3.png" alt="珍珠"></button>
+      <button class="spoon" data-key="sequin" data-cursor="images/full4.png"><img src="images/spoon4.png" alt="大雷射亮片"></button>
+      <button class="spoon" data-key="shell" data-cursor="images/full5.png"><img src="images/spoon5.png" alt="貝殼海星"></button>
+      <button class="spoon" data-key="gem" data-cursor="images/full6.png"><img src="images/spoon6.png" alt="水鑽寶石"></button>
+      <button class="spoon" data-key="bill" data-cursor="images/full7.png"><img src="images/spoon7.png" alt="閃亮鈔票"></button>
+    </div>
+
+    <!-- 剛進遊戲時跳出的提示窗（刺繡星星），按右上角的叉叉關掉才開始玩 -->
+    <div id="intro" class="intro hidden">
+      <div class="intro-card">
+        <img src="images/intro.png" alt="Scatter the glitter everywhere, and clean up as much as you can...">
+        <!-- 透明的按鈕，剛好蓋在圖上繡的叉叉上面 -->
+        <button id="btn-intro-close" class="intro-close" aria-label="關閉提示"></button>
+      </div>
+    </div>
+  </section>
+
+  <script src="sounds/vacuum-glitter.js"></script>   <!-- 吸亮片的錄音 -->
+  <script src="sounds/pearls-rubbing.js"></script>   <!-- 珍珠摩擦的錄音 -->
+  <script src="sounds/paper-falling.js"></script>    <!-- 紙鈔飄落的錄音 -->
+  <script src="script.js"></script>
+</body>
+</html>
